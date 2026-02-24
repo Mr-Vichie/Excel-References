@@ -1,0 +1,68 @@
+Sub MailMergeWithAttachments()
+
+    Dim OutlookApp As Object
+    Dim OutlookMail As Object
+    Dim WordDoc As Document
+    Dim ExcelApp As Object
+    Dim ExcelWorkbook As Object
+    Dim ExcelSheet As Object
+    Dim LastRow As Long
+    Dim Email As String
+    Dim Name As String
+    Dim AttachmentPath As String
+    Dim i As Long
+    
+    ' Create Outlook instance
+    On Error Resume Next
+    Set OutlookApp = GetObject(, "Outlook.Application")
+    If Err.Number <> 0 Then
+        Set OutlookApp = CreateObject("Outlook.Application")
+    End If
+    On Error GoTo 0
+    
+    ' Open the active Word document
+    Set WordDoc = ActiveDocument
+    
+    ' Open the Excel Workbook with mail merge data
+    Set ExcelApp = CreateObject("Excel.Application")
+    Set ExcelWorkbook = ExcelApp.Workbooks.Open("C:\path\to\your\excelfile.xlsx") ' Change this path
+    Set ExcelSheet = ExcelWorkbook.Sheets(1) ' Assuming data is in the first sheet
+    
+    ' Find the last row in the Excel sheet
+    LastRow = ExcelSheet.Cells(ExcelSheet.Rows.Count, "A").End(xlUp).Row
+    
+    ' Loop through each recipient in the Excel sheet
+    For i = 2 To LastRow ' Assuming data starts from row 2
+        Email = ExcelSheet.Cells(i, 1).Value ' Email is in the 1st column
+        Name = ExcelSheet.Cells(i, 2).Value ' Name is in the 2nd column (optional)
+        AttachmentPath = ExcelSheet.Cells(i, 3).Value ' Attachment file path in 3rd column
+        
+        ' Create a new email in Outlook
+        Set OutlookMail = OutlookApp.CreateItem(0)
+        
+        ' Perform mail merge using Word's built-in merge fields
+        WordDoc.MailMerge.DataSource.FirstRecord = i - 2
+        WordDoc.MailMerge.DataSource.LastRecord = i - 2
+        WordDoc.MailMerge.Execute Pause:=False
+        
+        ' Set email properties
+        With OutlookMail
+            .To = Email
+            .Subject = "Your Personalized Email" ' Set email subject
+            .HTMLBody = WordDoc.Content ' Use WordDoc content as the body of the email
+            .Attachments.Add AttachmentPath ' Attach file
+            .Send ' Use .Display to preview the email before sending
+        End With
+        
+    Next i
+    
+    ' Clean up
+    ExcelWorkbook.Close False
+    ExcelApp.Quit
+    Set ExcelSheet = Nothing
+    Set ExcelWorkbook = Nothing
+    Set ExcelApp = Nothing
+    Set OutlookMail = Nothing
+    Set OutlookApp = Nothing
+
+End Sub
